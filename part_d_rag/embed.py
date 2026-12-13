@@ -35,3 +35,15 @@ def encode(texts, tokenizer, model, device, batch_size=128):
         for i in range(0, len(texts), batch_size):
             ids = order[i:i + batch_size]
             batch_texts = [texts[j] for j in ids]
+            batch=tokenizer(batch_texts,padding=True,truncation=True,max_length=256,return_tensors="pt").to(device)
+            #batch of 128 chunks is getting tokenized
+            token_vectors=model(**batch).last_hidden_state #last hidden state of the transformer layer of the model for that specific batch in the loop (batch,tokens,384)
+            mask=batch("attention_mask").unsqueeze(-1),float()
+            ### this line picks the attention mask of the batch (batch, tokens) 
+            # adds 1 in the dimension (batch,tokens,1) 
+            # this lets pytorch to multiply token vectors (batch,tokens,384) to attention mask
+            # this multiplication zeros out the token vectors which get multiplied by mask 0
+            summed=(token_vectors*mask).sum(dim=1)#adding the tokens of the resultant vector
+            counts=mask.sum(dim=1).clamp(min=1e-9)             
+            mean_vectors=summed/counts
+            mean_vectors=F.normalize(mean_vectors,p=2,dim=1)
