@@ -1,0 +1,15 @@
+Using device: cuda
+E shape: (79332, 384) | abstracts: 40181 | questions: 707
+Q shape: (707, 384)
+Perfect-retriever check passed: Hit@k = Recall@k = MRR@10 = 1
+
+Table 4
+  Hit@1 = 0.6223
+  Recall@1 = 0.6223
+  Hit@5 = 0.8161
+  Recall@5 = 0.5863
+  Hit@10 = 0.8614
+  Recall@10 = 0.6024
+  MRR@10 = 0.7081
+
+Questions with no relevant abstract in the top 10: 98 of 707

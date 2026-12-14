@@ -1,0 +1,19 @@
+Using device: cuda
+Number of chunks: 79332
+  batch 50 of 620
+  batch 100 of 620
+  batch 150 of 620
+  batch 200 of 620
+  batch 250 of 620
+  batch 300 of 620
+  batch 350 of 620
+  batch 400 of 620
+  batch 450 of 620
+  batch 500 of 620
+  batch 550 of 620
+  batch 600 of 620
+
+Index shape: (79332, 384)
+Largest |norm - 1|: 1.7881393432617188e-07 (must be close to 0)
+Saved to: checkpoints/rag/chunk_emb.npy
+Time taken (minutes): 3.3
