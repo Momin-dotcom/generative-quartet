@@ -12,7 +12,7 @@ def find_abstracts_starting(chunks):
     starts=np.flatnonzero(np.concatenate(([True],ids[1:]!=ids[:-1])))
     #starts=[ the indices at with a new chunk starts ]
     abstract_ids=ids[starts]
-    assert len(set(abstract_ids).tolist())==len(abstract_ids), "chunks are not contigous" #saftey net
+    assert len(set(abstract_ids.tolist()))==len(abstract_ids), "chunks are not contiguous" #safety net
     return starts,abstract_ids
 def rank_abstracts(Q,E,starts,abstract_ids,k=20):
     chunk_scores=Q@E.T #matrix multiplication of question and chunk vector
