@@ -9,7 +9,6 @@ MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 CHUNKS_FILE = "checkpoints/rag/chunks.jsonl"
 INDEX_FILE = "checkpoints/rag/chunk_emb.npy"
 
-
 def load_chunks():
     """loads the chunk line by line into the list (each line is a dictionary)"""
     chunks = []
@@ -18,14 +17,12 @@ def load_chunks():
             chunks.append(json.loads(line))
     return chunks
 
-
 def load_encoder(device):
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
     model = AutoModel.from_pretrained(MODEL_NAME)
     model = model.to(device)
     model.eval()
     return tokenizer, model
-
 
 def encode(texts, tokenizer, model, device, batch_size=128):
     """Encode texts using mean pooling over last hidden states with attention mask, then L2-normalize."""
@@ -46,4 +43,37 @@ def encode(texts, tokenizer, model, device, batch_size=128):
             summed=(token_vectors*mask).sum(dim=1)#adding the tokens of the resultant vector
             counts=mask.sum(dim=1).clamp(min=1e-9)             
             mean_vectors=summed/counts
-            mean_vectors=F.normalize(mean_vectors,p=2,dim=1)
+            mean_vectors=F.normalize(mean_vectors,p=2,dim=1) ## L2-normalise: scale each vector to unit length (zero vectors stay zero).
+            result[ids]=mean_vectors.cpu().numpy()
+            batch_number=i//batch_number+1
+            if batch_number % 50 == 0:
+                print("  batch", batch_number, "of", (len(texts) + batch_size - 1) // batch_size,
+                      flush=True)
+    return result
+if __name__ == "__main__":
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    print("Using device:", device)
+
+    chunks = load_chunks()
+    print("Number of chunks:", len(chunks))
+
+    texts = [chunk["text"] for chunk in chunks]
+
+    tokenizer, model = load_encoder(device)
+
+    start_time = time.time()
+    embeddings = encode(texts, tokenizer, model, device)
+    minutes = (time.time() - start_time) / 60
+
+    np.save(INDEX_FILE, embeddings)       # save the index to disk
+
+    # Required check: every embedding must have length (norm) 1.
+    norms = np.linalg.norm(embeddings, axis=1)
+    biggest_error = float(np.abs(norms - 1).max())
+    assert np.allclose(norms, 1, atol=1e-4), "Some embeddings are not normalised!"
+
+    print()
+    print("Index shape:", embeddings.shape)
+    print("Largest |norm - 1|:", biggest_error, "(must be close to 0)")
+    print("Saved to:", INDEX_FILE)
+    print("Time taken (minutes):", round(minutes, 1))
